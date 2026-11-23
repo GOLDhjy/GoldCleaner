@@ -1013,6 +1013,7 @@ fn build_categories() -> Vec<CategoryDef> {
         .unwrap_or_else(|_| PathBuf::from(format!("{}\\Windows", system_drive)));
     let user_profile = env::var("USERPROFILE").ok().map(PathBuf::from);
     let local_app_data = env::var("LOCALAPPDATA").ok().map(PathBuf::from);
+    let app_data = env::var("APPDATA").ok().map(PathBuf::from);
     let temp_dir = env::temp_dir();
 
     let mut temp_paths = vec![system_root.join("Temp"), temp_dir];
@@ -1049,6 +1050,31 @@ fn build_categories() -> Vec<CategoryDef> {
                 .join("Default")
                 .join("Code Cache"),
         ]);
+    }
+
+    let mut shader_paths = Vec::new();
+    if let Some(local) = &local_app_data {
+        shader_paths.extend([
+            // DirectX Shader Cache
+            local.join("D3DSCache"),
+            // NVIDIA Shader Cache
+            local.join("NVIDIA").join("DXCache"),
+            local.join("NVIDIA").join("GLCache"),
+            local.join("NVIDIA").join("ComputeCache"),
+            local.join("NVIDIA Corporation").join("NV_Cache"),
+            // AMD Shader Cache
+            local.join("AMD").join("DxCache"),
+            local.join("AMD").join("GLCache"),
+            local.join("AMD").join("OglShaders"),
+            local.join("AMD").join("Cauldron").join("ShaderCacheDX"),
+            // Intel Shader Cache
+            local.join("Intel").join("ShaderCache"),
+            local.join("Intel").join("IGFX").join("ShaderCache"),
+            local.join("Intel Corporation").join("ShaderCache"),
+        ]);
+    }
+    if let Some(app) = &app_data {
+        shader_paths.push(app.join("NVIDIA").join("ComputeCache"));
     }
 
     let recycle_bins = {
@@ -1121,6 +1147,14 @@ fn build_categories() -> Vec<CategoryDef> {
             cleanup_dirs: true,
         },
         CategoryDef {
+            id: "shader_cache",
+            title: "着色器缓存",
+            description: "DirectX、NVIDIA、AMD 等显卡着色器缓存",
+            kind: CategoryKind::Standard,
+            roots: dedup_paths(shader_paths),
+            cleanup_dirs: true,
+        },
+        CategoryDef {
             id: "system_logs",
             title: "系统日志",
             description: "Windows 事件日志和应用日志",
@@ -1187,4 +1221,34 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_shader_cache_category_exists() {
+        let categories = build_categories();
+        let shader_cat = categories.iter().find(|c| c.id == "shader_cache");
+        assert!(shader_cat.is_some(), "shader_cache category should exist");
+
+        let shader_cat = shader_cat.unwrap();
+        assert_eq!(shader_cat.title, "着色器缓存");
+        assert!(shader_cat.cleanup_dirs);
+        assert!(!shader_cat.roots.is_empty(), "shader_cache should have configured roots");
+        assert!(
+            shader_cat.roots.iter().any(|r| r.to_string_lossy().contains("D3DSCache")),
+            "shader_cache should contain D3DSCache root"
+        );
+    }
+
+    #[test]
+    fn test_scan_categories_includes_shader_cache() {
+        let items = scan_cleanup_items_sync().expect("scan_cleanup_items_sync should succeed");
+        assert!(
+            items.iter().any(|item| item.id == "shader_cache"),
+            "scanned categories should include shader_cache"
+        );
+    }
 }

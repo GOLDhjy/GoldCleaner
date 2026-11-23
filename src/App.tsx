@@ -62,6 +62,7 @@ const CATEGORY_ACCENTS: Record<string, string> = {
   downloads_old: "#f0932b",
   system_cache: "#2c84ff",
   browser_cache: "#2bb6c7",
+  shader_cache: "#8b5cf6",
   system_logs: "#6c7bff",
   windows_old: "#ff6b6b",
 };
@@ -1274,6 +1275,14 @@ function CategoryIcon({ id }: { id: string }) {
           <circle cx="12" cy="12" r="8" />
           <path d="M12 4a8 8 0 0 1 7.4 5H6.6" />
           <path d="M12 20a8 8 0 0 1-7.4-5h12.8" />
+        </svg>
+      );
+    case "shader_cache":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden>
+          <rect x="4" y="4" width="16" height="16" rx="2" />
+          <rect x="9" y="9" width="6" height="6" />
+          <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 15h3M1 9h3M1 15h3" />
         </svg>
       );
     case "system_logs":

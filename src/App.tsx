@@ -1229,7 +1229,7 @@ function App() {
               </div>
               <div>
                 <div className="update-title">GoldCleaner</div>
-                <div className="update-version">v0.5.0</div>
+                <div className="update-version">v0.7.1</div>
               </div>
             </div>
             <div className="update-body">
